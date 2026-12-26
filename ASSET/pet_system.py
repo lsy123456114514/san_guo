@@ -10,7 +10,7 @@ import math
 # 添加父目录到Python路径，确保可以正确导入ASSET模块
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from ASSET.game_data import data, save, get_system_font_name, logger, draw_gradient_bg, get_font, open_window, get_active_screen
+from ASSET.game_data import data, save, get_system_font_name, logger, draw_gradient_bg, get_font, open_window, get_active_screen, get_pet_image, get_egg_image
 from ASSET.game_main_menu import Button, COLORS, draw_title, Particle
 
 # 全局变量（延迟初始化）
@@ -441,10 +441,21 @@ def draw_pet_status(surface, pet, x, y, width, height):
     surface.set_clip(None)
 
 def draw_pet_visual(surface, pet, x, y, size):
-    """绘制宠物视觉效果"""
+    """绘制宠物视觉效果 (宠物图片 + 阶段缩放 + 跳跃动作)"""
     # 根据成长阶段绘制不同大小的宠物
-    pet_size = size * (0.8 + pet.stage * 0.2)
-    
+    pet_size = int(size * (0.8 + pet.stage * 0.2))
+    pet_name = pet.name if hasattr(pet, "name") else (pet.get("name") if isinstance(pet, dict) else None)
+
+    # 优先使用宠物图片 (ASSET/images/pets), 缺图回退手绘
+    img = get_pet_image(pet_name, (pet_size, pet_size)) if pet_name else None
+    if img is not None:
+        stage = getattr(pet, "stage", 1) or 1
+        # 动作/步态: 节奏随成长阶段加快的上下跳动
+        t = pygame.time.get_ticks() / 1000.0
+        hop = abs(math.sin(t * (2.0 + stage * 0.6))) * (2 + stage)
+        surface.blit(img, img.get_rect(center=(x, y - int(hop))))
+        return
+
     # 绘制宠物主体
     pygame.draw.circle(surface, (128, 128, 128), (x, y), int(pet_size * 0.4))
     
@@ -644,6 +655,14 @@ def pet_menu():
                 
                 screen.blit(pet_text, (hatch_x, hatch_item_y - 25))
                 screen.blit(time_text_surf, (hatch_x + progress_width - time_text_surf.get_width(), hatch_item_y - 25))
+
+                # 孵化蛋图片 (按品级对应)
+                egg_key = {"普通": "pet_eggs", "稀有": "rare_pet_eggs",
+                           "史诗": "epic_pet_eggs", "传说": "legendary_pet_eggs"}.get(pet_type)
+                egg_img = get_egg_image(egg_key, (34, 34)) if egg_key else None
+                if egg_img is not None:
+                    screen.blit(egg_img, egg_img.get_rect(
+                        midleft=(hatch_x - 42, hatch_item_y + 10)))
         
         # 创建按钮（只在分辨率变化时重建 — 每帧重建会重置 hover 动画）。
         # 6 个按钮排成一行放在屏幕底部，返回按钮不再另起一行掉出屏幕
@@ -851,9 +870,15 @@ def hatch_selection_menu():
         
         # 检查悬停和绘制
         mouse_pos = pygame.mouse.get_pos()
-        for egg_button, _k, _p, _h, _a in egg_buttons:
+        for egg_button, egg_key, _p, _h, _a in egg_buttons:
             egg_button.check_hover(mouse_pos)
             egg_button.draw(screen)
+            # 蛋图片 (按钮左侧)
+            egg_img = get_egg_image(egg_key, (egg_button.rect.height - 12,
+                                              egg_button.rect.height - 12))
+            if egg_img is not None:
+                screen.blit(egg_img, egg_img.get_rect(
+                    midleft=(egg_button.rect.x + 8, egg_button.rect.centery)))
         
         # 返回按钮
         back_button.check_hover(mouse_pos)
@@ -943,14 +968,17 @@ def pet_warehouse_menu():
             pygame.draw.rect(screen, (30, 30, 55, 180), card_rect, border_radius=10)
             pygame.draw.rect(screen, COLORS["accent_gold"], card_rect, 2, border_radius=10)
             
-            # 宠物信息
+            # 宠物信息 (左侧宠物图片 + 文字右移)
+            pet_img = get_pet_image(pet.name, (54, 54))
+            if pet_img is not None:
+                screen.blit(pet_img, (pet_x + 8, pet_y + 8))
             name_text = FONT_MAIN.render(f"{pet.name} ({pet.type})", True, COLORS["accent_gold"])
             level_text = FONT_SMALL.render(f"等级: {pet.level}", True, COLORS["text_white"])
             status_text = FONT_SMALL.render(f"状态: {'已上阵' if pet.is_equipped else '未上阵'}", True, COLORS["text_white"])
             
-            screen.blit(name_text, (pet_x + 20, pet_y + 10))
-            screen.blit(level_text, (pet_x + 20, pet_y + 40))
-            screen.blit(status_text, (pet_x + 150, pet_y + 40))
+            screen.blit(name_text, (pet_x + 74, pet_y + 10))
+            screen.blit(level_text, (pet_x + 74, pet_y + 40))
+            screen.blit(status_text, (pet_x + 204, pet_y + 40))
             
             # 上阵/下阵按钮规格
             equip_specs.append(("下阵" if pet.is_equipped else "上阵",

@@ -3,7 +3,7 @@
 import os
 import pygame
 import datetime
-from ASSET.game_data import data, save, logger, draw_gradient_bg, get_font, open_window
+from ASSET.game_data import data, save, logger, draw_gradient_bg, get_font, open_window, get_pet_image
 from ASSET import safe_exit
 
 # 颜色主题
@@ -507,16 +507,19 @@ def draw_pet_system(screen, font_big, font_main, font_small):
         pygame.draw.rect(screen, (40, 40, 70, 200), pet_rect, border_radius=10)
         pygame.draw.rect(screen, COLORS["accent_gold"], pet_rect, 2, border_radius=10)
         
-        # 宠物信息
+        # 宠物信息 (左侧宠物图片 + 文字右移)
+        pet_img = get_pet_image(pet["name"], (64, 64))
+        if pet_img is not None:
+            screen.blit(pet_img, (60, y_offset + 8))
         name_surf = font_main.render(pet["name"], True, COLORS["accent_gold"])
         type_surf = font_small.render(f"类型: {pet['type']}", True, COLORS["text_white"])
         rarity_surf = font_small.render(f"稀有度: {pet['rarity']}", True, COLORS["text_gray"])
         effect_surf = font_small.render(f"效果: {pet['effect']}", True, COLORS["text_white"])
         
-        screen.blit(name_surf, (60, y_offset + 10))
-        screen.blit(type_surf, (60, y_offset + 35))
-        screen.blit(rarity_surf, (60, y_offset + 55))
-        screen.blit(effect_surf, (200, y_offset + 35))
+        screen.blit(name_surf, (140, y_offset + 10))
+        screen.blit(type_surf, (140, y_offset + 35))
+        screen.blit(rarity_surf, (140, y_offset + 55))
+        screen.blit(effect_surf, (280, y_offset + 35))
         
         # 领养按钮
         adopt_btn = Button("领养", screen_width - 150, y_offset + 20, 100, 40, font_small)

@@ -4,6 +4,8 @@ import pygame
 import random
 import math
 
+from ASSET.game_data import get_pet_image
+
 class PetSprite:
     """宠物精灵 - 跟随鼠标移动与情绪表情切换"""
     def __init__(self):
@@ -44,11 +46,21 @@ class PetSprite:
             self.emotion_timer = 0
         
     def draw(self, surface):
+        x, y = int(self.x), int(self.y)
+
+        # 宠物图片 (跟随鼠标的小宠物 + 跑动颠簸); 缺图回退手绘
+        img = get_pet_image("小猫", (self.size, self.size))
+        if img is not None:
+            bob = int(abs(math.sin(self.animation_frame)) * 4)
+            if self.direction < 0:
+                img = pygame.transform.flip(img, True, False)
+            surface.blit(img, img.get_rect(center=(x, y - bob)))
+            return
+
         body_color = (255, 180, 100)
         eye_color = (30, 30, 50)
         blush_color = (255, 150, 180)
-        
-        x, y = int(self.x), int(self.y)
+
         scale = 1 if self.direction == 1 else -1
         
         if self.current_emotion == 'sleepy':

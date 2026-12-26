@@ -42,6 +42,7 @@ CACHE_MAX_FONTS: int = 64        # maximum cached pygame.font.Font objects
 CACHE_MAX_RENDERS: int = 4000    # maximum cached render_text surfaces
 CACHE_MAX_GRADIENTS: int = 16    # maximum cached gradient backgrounds
 CACHE_MAX_SOUNDS: int = 64       # maximum cached pygame.mixer.Sound objects
+CACHE_MAX_IMAGES: int = 192      # maximum cached pygame.image surfaces
 
 # Auto-save interval in seconds (5 minutes)
 AUTO_SAVE_INTERVAL: int = 300
@@ -268,6 +269,7 @@ if 'ANDROID_DATA' in os.environ:
 else:
     SAVE_PATH = os.path.join(os.path.dirname(__file__), "save.json")
 SOUND_DIR = os.path.join(os.path.dirname(__file__), "sounds")
+IMAGE_DIR = os.path.join(os.path.dirname(__file__), "images")
 
 # ═══════════════════════════════════════════════════════════════════════════════
 # Global settings
@@ -1716,6 +1718,7 @@ _FONT_NAME_CACHED = None  # get_system_font_name 结果缓存（一次性调用�
 _RENDER_CACHE = {}        # (text, size, color_tuple, bg_or_None) -> Surface
 _GRADIENT_CACHE = {}      # (w, h, c1, c2) -> Surface
 _SOUND_CACHE = {}         # filename -> Sound / None
+_IMAGE_CACHE = {}         # (rel_path, size) -> Surface / None
 
 _CACHE_MAX = CACHE_MAX_RENDERS  # LRU limit for render cache
 
@@ -1733,6 +1736,7 @@ def clear_caches() -> None:
     _RENDER_CACHE.clear()
     _GRADIENT_CACHE.clear()
     _SOUND_CACHE.clear()
+    _IMAGE_CACHE.clear()
 
 
 def _evict_if_full(d: dict, max_: int) -> None:
@@ -1994,6 +1998,114 @@ def refresh_sound_volume() -> None:
                 snd.set_volume(vol)
             except Exception as _e:
                 logger.debug("[异常静默] set_volume %s: %s", type(_e).__name__, _e)
+
+
+def load_image(rel_path: str, size: tuple[int, int] | None = None) -> pygame.Surface | None:
+    """Load an image from ``IMAGE_DIR`` with caching, optionally pre-scaled.
+
+    ``rel_path`` is relative to ``ASSET/images`` (e.g. ``'heroes/zhao_yun.png'``).
+    Returns the (possibly scaled) ``pygame.Surface`` or ``None`` when the file
+    does not exist or loading fails. Missing files are cached as ``None`` to
+    avoid repeated ``os.path.exists`` calls.
+    """
+    key = (rel_path, size)
+    if key in _IMAGE_CACHE:
+        return _IMAGE_CACHE[key]
+    path = os.path.join(IMAGE_DIR, rel_path)
+    if not os.path.exists(path):
+        _IMAGE_CACHE[key] = None
+        return None
+    try:
+        surf = pygame.image.load(path)
+    except Exception:
+        _IMAGE_CACHE[key] = None
+        return None
+    # convert_alpha 需要已初始化的显示模式; 未就绪时保留原表面, 下次调用再试
+    if pygame.display.get_surface() is not None:
+        try:
+            surf = surf.convert_alpha()
+        except Exception:
+            pass
+    if size is not None:
+        try:
+            surf = pygame.transform.smoothscale(surf, size)
+        except Exception:
+            pass
+    _IMAGE_CACHE[key] = surf
+    _evict_if_full(_IMAGE_CACHE, CACHE_MAX_IMAGES)
+    return surf
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Art assets (images) -- heroes / pets / eggs
+# ═══════════════════════════════════════════════════════════════════════════════
+
+# 武将头像 (公有领域三国古画, 处理脚本 ASSET/media/build_hero_portraits.py)
+HERO_IMAGES: dict[str, str] = {
+    "赵云": "heroes/zhao_yun.png",
+    "关羽": "heroes/guan_yu.png",
+    "张飞": "heroes/zhang_fei.png",
+    "诸葛亮": "heroes/zhuge_liang.png",
+    "曹操": "heroes/cao_cao.png",
+    "吕布": "heroes/lu_bu.png",
+    "貂蝉": "heroes/diao_chan.png",
+    "黄忠": "heroes/huang_zhong.png",
+    "马超": "heroes/ma_chao.png",
+    "周瑜": "heroes/zhou_yu.png",
+    "华佗": "heroes/hua_tuo.png",
+    "刘备": "heroes/liu_bei.png",
+}
+
+# 武将 emoji 图标 (图片缺失时的回退显示)
+HERO_ICONS: dict[str, str] = {
+    "赵云": "⚔️",
+    "关羽": "🗡️",
+    "张飞": "🪓",
+    "诸葛亮": "📜",
+    "曹操": "👑",
+    "吕布": "🔱",
+    "貂蝉": "💃",
+    "黄忠": "🏹",
+    "马超": "🐎",
+    "周瑜": "🔥",
+    "华佗": "🌿",
+    "刘备": "🤴",
+}
+
+# 宠物形象 (Kenney Animal Pack, CC0, 见 CREDITS.md)
+PET_IMAGES: dict[str, str] = {
+    "小老鼠": "pets/mouse.png",
+    "小猫": "pets/cat.png",
+    "小狗": "pets/dog.png",
+    "小兔子": "pets/rabbit.png",
+    "小鸟": "pets/bird.png",
+}
+
+# 宠物蛋 (kenney / CC0 卵素材, 见 CREDITS.md)
+EGG_IMAGES: dict[str, str] = {
+    "pet_eggs": "eggs/egg_green.png",
+    "rare_pet_eggs": "eggs/egg_blue.png",
+    "epic_pet_eggs": "eggs/egg_red.png",
+    "legendary_pet_eggs": "eggs/egg_gold.png",
+}
+
+
+def get_hero_image(name: str, size: tuple[int, int] | None = None) -> pygame.Surface | None:
+    """Return the portrait surface for *name*, or ``None`` when unknown."""
+    rel = HERO_IMAGES.get(name)
+    return load_image(rel, size) if rel else None
+
+
+def get_pet_image(name: str, size: tuple[int, int] | None = None) -> pygame.Surface | None:
+    """Return the pet image surface for *name*, or ``None`` when unknown."""
+    rel = PET_IMAGES.get(name)
+    return load_image(rel, size) if rel else None
+
+
+def get_egg_image(egg_key: str, size: tuple[int, int] | None = None) -> pygame.Surface | None:
+    """Return the egg image surface for a resource key, or ``None``."""
+    rel = EGG_IMAGES.get(egg_key)
+    return load_image(rel, size) if rel else None
 
 
 def cull_dead(

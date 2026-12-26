@@ -10,7 +10,7 @@ import math
 # 添加父目录到Python路径，确保可以正确导入ASSET模块
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from ASSET.game_data import data, save, get_system_font_name, draw_gradient_bg, get_active_screen
+from ASSET.game_data import data, save, get_system_font_name, draw_gradient_bg, get_active_screen, get_pet_image
 from ASSET.game_main_menu import Button, COLORS, draw_title, Particle
 from ASSET.pet_system import Pet
 
@@ -125,10 +125,19 @@ def draw_battle_scene(surface, player_pet, enemy_pet, battle_log):
         surface.blit(log_text, (120, log_y + 20 + i * 25))
 
 def draw_pet_visual(surface, pet, x, y, size):
-    """绘制宠物视觉效果"""
+    """绘制宠物视觉效果 (宠物图片 + 跳跃动作, 缺图回退手绘)"""
     # 根据成长阶段绘制不同大小的宠物
-    pet_size = size * (0.8 + pet.stage * 0.2)
-    
+    pet_size = int(size * (0.8 + pet.stage * 0.2))
+
+    # 优先使用宠物图片
+    img = get_pet_image(pet.name, (pet_size, pet_size)) if getattr(pet, "name", None) else None
+    if img is not None:
+        # 动作/步态: 节奏随成长阶段加快的上下跳动
+        t = pygame.time.get_ticks() / 1000.0
+        hop = abs(math.sin(t * (2.0 + pet.stage * 0.6))) * (2 + pet.stage)
+        surface.blit(img, img.get_rect(center=(x, y - int(hop))))
+        return
+
     # 绘制宠物主体
     pygame.draw.circle(surface, (128, 128, 128), (x, y), int(pet_size * 0.4))
     

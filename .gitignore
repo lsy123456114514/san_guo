@@ -60,3 +60,6 @@ ASSET/save.json.*
 # Local build tools / misc
 upx.exe
 .guide_shown
+
+# 原始素材下载 (体积大, 处理脚本与成品见 ASSET/media/*.py 与 ASSET/images/)
+ASSET/media/incoming/

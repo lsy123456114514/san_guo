@@ -6,7 +6,7 @@
 import pygame
 import random
 import math
-from ASSET.game_data import data, save, open_window
+from ASSET.game_data import data, save, open_window, get_hero_image
 from ASSET.game_main_menu import Button, init_fonts
 
 # 全局变量
@@ -203,7 +203,19 @@ def show_recruit_animation(hero_data):
         if pygame.time.get_ticks() - start_time > 1000:
             # 品质颜色
             quality_color = HERO_QUALITY[hero_data['quality']]['color']
-            
+
+            # 武将头像 (公有领域古画): 缩放入场 + 上下浮动 + 品质光环
+            portrait = get_hero_image(hero_data['name'])
+            if portrait is not None:
+                t = min(1.0, (pygame.time.get_ticks() - start_time - 1000) / 600.0)
+                size = int(180 * (0.6 + 0.4 * t))
+                bob = int(math.sin(pygame.time.get_ticks() / 400.0) * 4)
+                cx, cy = width // 2, height // 2 - 175 + bob
+                pygame.draw.circle(screen, quality_color, (cx, cy), size // 2 + 10, 3)
+                img = pygame.transform.smoothscale(portrait, (size, size))
+                img_rect = img.get_rect(center=(cx, cy))
+                screen.blit(img, img_rect)
+
             # 武将名称
             name_surf = FONT_BIG.render(hero_data['name'], True, quality_color)
             name_rect = name_surf.get_rect(center=(width // 2, height // 2 - 50))

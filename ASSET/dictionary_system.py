@@ -1,9 +1,10 @@
 """百科/图鉴系统 - 武将、技能、阵营等词条查询"""
 
 import pygame
+import math
 import random
 import time
-from ASSET.game_data import get_system_font_name
+from ASSET.game_data import get_system_font_name, get_pet_image
 from ASSET import safe_exit
 
 # 颜色定义
@@ -1278,15 +1279,19 @@ class DictionarySystem:
         pygame.draw.rect(self.screen, COLORS["card_bg"], pet_area, border_radius=10)
         pygame.draw.rect(self.screen, COLORS["border"], pet_area, 2, border_radius=10)
         
-        # 宠物图像（简单绘制）
+        # 宠物图像 (宠物图片 + 轻微跳动; 缺图回退简单绘制)
         pet_x = screen_width // 2
         pet_y = 250
         
-        # 绘制一个简单的宠物
-        pygame.draw.circle(self.screen, (255, 215, 0), (pet_x, pet_y), 50)
-        pygame.draw.circle(self.screen, (0, 0, 0), (pet_x - 20, pet_y - 10), 5)
-        pygame.draw.circle(self.screen, (0, 0, 0), (pet_x + 20, pet_y - 10), 5)
-        pygame.draw.arc(self.screen, (0, 0, 0), (pet_x - 20, pet_y, 40, 20), 0, 3.14, 2)
+        pet_img = get_pet_image("学习小助手", (110, 110)) or get_pet_image("小猫", (110, 110))
+        if pet_img is not None:
+            hop = abs(math.sin(pygame.time.get_ticks() / 450.0)) * 5
+            self.screen.blit(pet_img, pet_img.get_rect(center=(pet_x, pet_y - int(hop))))
+        else:
+            pygame.draw.circle(self.screen, (255, 215, 0), (pet_x, pet_y), 50)
+            pygame.draw.circle(self.screen, (0, 0, 0), (pet_x - 20, pet_y - 10), 5)
+            pygame.draw.circle(self.screen, (0, 0, 0), (pet_x + 20, pet_y - 10), 5)
+            pygame.draw.arc(self.screen, (0, 0, 0), (pet_x - 20, pet_y, 40, 20), 0, 3.14, 2)
         
         # 宠物信息
         pet_name = "学习小助手"

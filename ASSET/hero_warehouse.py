@@ -4,7 +4,7 @@ import os
 import pygame
 import random
 import math
-from ASSET.game_data import data, save, load_sound, EQUIP_SKILLS, GUNS, logger, draw_gradient_bg, get_font, open_window
+from ASSET.game_data import data, save, load_sound, EQUIP_SKILLS, GUNS, logger, draw_gradient_bg, get_font, open_window, get_hero_image, HERO_ICONS
 from ASSET import safe_exit
 from ASSET.anti_decompile import protect_function
 
@@ -23,20 +23,6 @@ COLORS = {
     "btn_green_hover": (70, 200, 100),
     "btn_blue": (60, 120, 200),
     "btn_blue_hover": (80, 160, 255)
-}
-
-# 武将图标映射
-HERO_ICONS = {
-    "赵云": "⚔️",
-    "关羽": "🔪",
-    "张飞": "🪓",
-    "诸葛亮": "📜",
-    "曹操": "👑",
-    "吕布": "🔱",
-    "貂蝉": "💃",
-    "黄忠": "🏹",
-    "马超": "🐎",
-    "周瑜": "🔥"
 }
 
 class Particle:
@@ -239,18 +225,28 @@ def draw_hero_card(surface, x, y, width, height, hero_name, fragments, unlocked,
     border_color = COLORS["accent_gold"] if unlocked else COLORS["text_gray"]
     pygame.draw.rect(surface, border_color, (x, y, width, height), 2, border_radius=12)
 
-    icon = HERO_ICONS.get(hero_name, "👤")
-    icon_surf = font_icon.render(icon, True, COLORS["text_white"])
-    surface.blit(icon_surf, (x + 15, y + 15))
+    # 武将头像 (公有领域古画, 轻微上下浮动 = 动作效果); 缺图时回退 emoji
+    portrait = get_hero_image(hero_name, (64, 64))
+    if portrait is not None:
+        bob = int(math.sin(pygame.time.get_ticks() / 400.0) * 2)
+        img = portrait
+        if not unlocked:
+            img = portrait.copy()
+            img.fill((110, 110, 110, 255), special_flags=pygame.BLEND_RGBA_MULT)
+        surface.blit(img, (x + 12, y + 12 + bob))
+    else:
+        icon = HERO_ICONS.get(hero_name, "👤")
+        icon_surf = font_icon.render(icon, True, COLORS["text_white"])
+        surface.blit(icon_surf, (x + 15, y + 15))
 
     name_surf = font_small.render(hero_name, True, COLORS["accent_gold"] if unlocked else COLORS["text_gray"])
-    surface.blit(name_surf, (x + 60, y + 18))
+    surface.blit(name_surf, (x + 86, y + 18))
 
     frag_text = f"碎片: {fragments}"
     if not unlocked:
         frag_text += "/10"
     frag_surf = font_small.render(frag_text, True, COLORS["text_white"])
-    surface.blit(frag_surf, (x + 15, y + 55))
+    surface.blit(frag_surf, (x + 86, y + 46))
 
     if unlocked:
         star_x = x + 15

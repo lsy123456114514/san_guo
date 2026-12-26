@@ -2,10 +2,12 @@
 # -*- coding: utf-8 -*-
 """英雄图鉴 - 收集进度、势力筛选、图鉴奖励领取"""
 
+import math
+
 import pygame
 
 from ASSET.game_data import (
-    data, save, logger, get_font, open_window, draw_gradient_bg,
+    data, save, logger, get_font, open_window, draw_gradient_bg, get_hero_image,
 )
 from ASSET.hero_collection_system import HeroCollectionSystem
 from ASSET import safe_exit
@@ -197,11 +199,19 @@ class HeroCodex:
             name = h["name"] if h["collected"] else "？？？"
             n_color = COLORS["text"] if h["collected"] else COLORS["dim"]
             n_sur = self.font_main.render(f"{name}", True, n_color)
-            clip.blit(n_sur, (30, r.y + 6))
+            # 武将头像 (公有领域古画); 未收集时置灰
+            portrait = get_hero_image(h["name"], (36, 36))
+            if portrait is not None:
+                if not h["collected"]:
+                    portrait = portrait.copy()
+                    portrait.fill((90, 90, 90, 255),
+                                  special_flags=pygame.BLEND_RGBA_MULT)
+                clip.blit(portrait, (28, r.centery - 18))
+            clip.blit(n_sur, (70, r.y + 6))
 
             sub = f"{h['faction']} · {RARITY_NAME.get(h['rarity'], '?')}"
             s_sur = self.font_small.render(sub, True, COLORS["gray"])
-            clip.blit(s_sur, (30, r.y + 30))
+            clip.blit(s_sur, (70, r.y + 30))
 
             if h["collected"]:
                 ok = self.font_small.render("已收集", True, COLORS["green"])
@@ -229,6 +239,13 @@ class HeroCodex:
             f"{h['faction']} · {RARITY_NAME.get(h['rarity'], '?')} · {h['element']}",
             True, COLORS["gray"])
         self.screen.blit(tag, (x + n_sur.get_width() + 14, y + 10))
+
+        # 详情页大头像 (右上角, 轻微浮动 = 动作效果)
+        portrait = get_hero_image(h["name"], (96, 96)) if h["collected"] else None
+        if portrait is not None:
+            bob = int(math.sin(pygame.time.get_ticks() / 450.0) * 3)
+            self.screen.blit(portrait, (rect.right - pad - 96, y + bob))
+
         y += n_sur.get_height() + 10
         pygame.draw.line(self.screen, COLORS["divider"],
                          (x, y), (rect.right - pad, y))
@@ -238,10 +255,11 @@ class HeroCodex:
             ("技能", h["skill"]),
             ("简介", h["description"] if h["collected"] else "尚未收集，去招募里抽吧"),
         ]
+        wrap_w = rect.width - pad * 2 - (118 if portrait is not None else 60)
         for label, val in rows:
             l_sur = self.font_small.render(label, True, COLORS["dim"])
             self.screen.blit(l_sur, (x, y))
-            for line in _wrap(self.font_small, val, rect.width - pad * 2 - 60)[:3]:
+            for line in _wrap(self.font_small, val, wrap_w)[:3]:
                 v_sur = self.font_small.render(line, True, COLORS["text"])
                 self.screen.blit(v_sur, (x + 56, y))
                 y += v_sur.get_height() + 4

@@ -5,7 +5,7 @@ import pygame
 import time
 import random
 import math
-from ASSET.game_data import data, save, load_sound, EQUIP_SKILLS, HERO_SKILLS, GUNS, HERO_BONDS, ELEMENT_SYNERGIES, ELEMENT_WEAKNESS, logger, draw_gradient_bg, get_font, open_window
+from ASSET.game_data import data, save, load_sound, EQUIP_SKILLS, HERO_SKILLS, GUNS, HERO_BONDS, ELEMENT_SYNERGIES, ELEMENT_WEAKNESS, logger, draw_gradient_bg, get_font, open_window, get_hero_image, HERO_ICONS
 from ASSET.weather_system import WeatherSystem
 from ASSET import safe_exit
 
@@ -326,19 +326,7 @@ ELEMENT_COLORS = {
     "雷": (200, 100, 255)
 }
 
-# 武将图标
-HERO_ICONS = {
-    "赵云": "⚔️",
-    "关羽": "🗡️",
-    "张飞": "🛡️",
-    "马超": "🐎",
-    "黄忠": "🏹",
-    "诸葛亮": "🧠",
-    "周瑜": "🔥",
-    "吕布": "💥",
-    "貂蝉": "🌸",
-    "华佗": "🌿"
-}
+# 武将图标已合并至 game_data.HERO_ICONS
 
 # 小弟类
 class Minion:
@@ -527,6 +515,8 @@ class Hero:
             self.gun_multiplier = 1.0
 
     def attack(self, target):
+        # 记录攻击时刻, 供战斗卡播放前冲动作
+        self.last_attack_tick = pygame.time.get_ticks()
         damage = self.skill["damage"] + self.level * 5
         # 应用羁绊攻击加成
         damage *= (1 + self.bond_bonuses["damage_bonus"])
@@ -634,6 +624,15 @@ def draw_hero_card(surface, x, y, hero, is_player, font_normal, font_small):
     card_width = 180
     card_height = 220
 
+    # 攻击前冲动作: 攻击后 220ms 内整卡向前突进 (步态/动作效果)
+    dx = 0
+    dt = pygame.time.get_ticks() - getattr(hero, "last_attack_tick", 0)
+    if 0 <= dt < 220:
+        dx = int(14 * math.sin(math.pi * dt / 220.0))
+    if not is_player:
+        dx = -dx
+    x = x + dx
+
     # 卡片背景
     card_surf = pygame.Surface((card_width, card_height), pygame.SRCALPHA)
     bg_color = (40, 60, 80, 200) if is_player else (80, 40, 40, 200)
@@ -644,12 +643,18 @@ def draw_hero_card(surface, x, y, hero, is_player, font_normal, font_small):
     border_color = ELEMENT_COLORS.get(hero.element, (255, 215, 0))
     pygame.draw.rect(surface, border_color, (x, y, card_width, card_height), 2, border_radius=15)
 
-    # 武将图标
-    icon = HERO_ICONS.get(hero.name, "👤")
-    icon_font = pygame.font.Font(None, 60)
-    icon_surf = icon_font.render(icon, True, COLORS["text_white"])
-    icon_rect = icon_surf.get_rect(center=(x + card_width // 2, y + 60))
-    surface.blit(icon_surf, icon_rect)
+    # 武将头像 (公有领域古画, 战斗时轻微上下浮动 = 动作效果); 缺图回退 emoji
+    portrait = get_hero_image(hero.name, (88, 88))
+    if portrait is not None:
+        bob = int(math.sin(pygame.time.get_ticks() / 400.0 + (0 if is_player else 1.5)) * 3)
+        img_rect = portrait.get_rect(center=(x + card_width // 2, y + 58 + bob))
+        surface.blit(portrait, img_rect)
+    else:
+        icon = HERO_ICONS.get(hero.name, "👤")
+        icon_font = pygame.font.Font(None, 60)
+        icon_surf = icon_font.render(icon, True, COLORS["text_white"])
+        icon_rect = icon_surf.get_rect(center=(x + card_width // 2, y + 60))
+        surface.blit(icon_surf, icon_rect)
 
     # 名称
     name_surf = font_normal.render(hero.name, True, COLORS["accent_gold"])
