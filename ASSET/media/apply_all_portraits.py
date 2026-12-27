@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """合并处理两路素材 -> ASSET/images/heroes/<pinyin>.png (256x256 圆角 RGBA)
 
-优先级: gen_ccby/ (CC-BY-4.0 半身像) > gen1/ (Pollinations AI 立绘)
+优先级: gen2/ (v2 统一风格立绘) > gen_ccby/ (CC-BY-4.0 半身像) > gen1/ (Pollinations AI 立绘)
 处理: 裁底部 10% (防 AI 水印/乱码) -> 取上部正方形 -> LANCZOS 256 -> 圆角24
 
 用法: py apply_all_portraits.py            # 全量
@@ -17,6 +17,7 @@ sys.stdout.reconfigure(encoding="utf-8")
 BASE = r"C:\Users\DELL\Documents\默认项目\san_guo\ASSET\media\incoming"
 GEN_CCBY = os.path.join(BASE, "gen_ccby")
 GEN_AI = os.path.join(BASE, "gen1")
+GEN_V2 = os.path.join(BASE, "gen2")
 OUT_DIR = r"C:\Users\DELL\Documents\默认项目\san_guo\ASSET\images\heroes"
 SIZE = 256
 RADIUS = 24
@@ -66,16 +67,17 @@ def main():
     os.makedirs(OUT_DIR, exist_ok=True)
     ccby = collect(GEN_CCBY)
     ai = collect(GEN_AI)
-    # CC-BY 优先; AI 补 CC-BY 没有的
+    v2 = collect(GEN_V2)
+    # 优先级: gen2 (v2 统一风格) > CC-BY > gen1
     plan = dict(ai)
     plan.update(ccby)
+    plan.update(v2)
     done, skip = [], []
     for py, src in sorted(plan.items()):
         dst = os.path.join(OUT_DIR, py + ".png")
         if not force and os.path.exists(dst):
-            # 已有输出: 仅当来源是 CC-BY 且输出可能来自 AI 时也重建?
-            # 简化: gen_ccby 存在就重建 (CC-BY 质量优先)
-            if py not in ccby:
+            # 已有输出: 高优先级来源(gen2/ccby)变化时重建
+            if py not in v2 and py not in ccby:
                 skip.append(py)
                 continue
         try:
@@ -83,7 +85,7 @@ def main():
             done.append(py)
         except Exception as e:
             skip.append("%s:%s" % (py, str(e)[:50]))
-    srcs = "ccby=%d ai=%d" % (len(ccby), len(ai))
+    srcs = "v2=%d ccby=%d ai=%d" % (len(v2), len(ccby), len(ai))
     print("sources:", srcs)
     print("processed:", len(done))
     print("skipped(existing AI-only):", len([s for s in skip if ':' not in s]))

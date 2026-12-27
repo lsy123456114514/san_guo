@@ -16,8 +16,11 @@ import urllib.request
 
 sys.stdout.reconfigure(encoding="utf-8")
 
-MANIFEST = os.path.join(os.environ["TEMP"], "prompts_manifest.json")
-OUT_DIR = r"C:\Users\DELL\Documents\默认项目\san_guo\ASSET\media\incoming\gen1"
+# 可用 SG_MANIFEST / SG_OUT 覆盖 (v2 用): SG_MANIFEST=prompts_manifest_v2s.json SG_OUT=...gen2
+MANIFEST = os.path.join(os.environ["TEMP"],
+                        os.environ.get("SG_MANIFEST", "prompts_manifest.json"))
+OUT_DIR = os.environ.get(
+    "SG_OUT", r"C:\Users\DELL\Documents\默认项目\san_guo\ASSET\media\incoming\gen1")
 LOG = os.path.join(OUT_DIR, "_progress.log")
 BASE = "https://image.pollinations.ai/prompt/"
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
