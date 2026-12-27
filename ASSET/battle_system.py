@@ -588,19 +588,17 @@ def draw_minion(surface, x, y, minion, is_player):
     """绘制小弟"""
     minion_size = 30
     
-    # 小弟图标
-    icon = "👾"
-    icon_font = pygame.font.Font(None, 24)
-    icon_surf = icon_font.render(icon, True, COLORS["text_white"])
-    
     # 小弟背景
     minion_color = ELEMENT_COLORS.get(minion.element, (255, 215, 0))
     pygame.draw.circle(surface, minion_color, (x, y), minion_size // 2)
     pygame.draw.circle(surface, COLORS["text_white"], (x, y), minion_size // 2, 1)
     
-    # 绘制图标
-    icon_rect = icon_surf.get_rect(center=(x, y))
-    surface.blit(icon_surf, icon_rect)
+    # 矢量小兵形象 (头盔+五官, 不依赖 emoji 字体)
+    dark = tuple(max(0, c - 80) for c in minion_color)
+    pygame.draw.arc(surface, dark, (x - 9, y - 10, 18, 17), 3.14159, 6.28318, 4)
+    pygame.draw.circle(surface, (25, 25, 35), (x - 4, y + 1), 2)
+    pygame.draw.circle(surface, (25, 25, 35), (x + 4, y + 1), 2)
+    pygame.draw.line(surface, (25, 25, 35), (x - 3, y + 6), (x + 3, y + 6), 1)
     
     # 血条
     hp_ratio = minion.hp / minion.max_hp

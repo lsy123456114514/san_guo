@@ -5,7 +5,7 @@ import pygame
 import random
 import math
 import traceback
-from ASSET.game_data import data, save, load_sound, logger, draw_gradient_bg, get_font, open_window, get_hero_image, HERO_ICONS
+from ASSET.game_data import data, save, load_sound, logger, draw_gradient_bg, get_font, open_window, get_hero_image, get_egg_image, HERO_ICONS
 from ASSET import safe_exit
 
 # 颜色主题
@@ -364,16 +364,21 @@ def draw_shop_item_card(surface, x, y, width, height, icon, name, info, font_sma
     # 名称
     name_surf = font_small.render(name, True, COLORS["accent_gold"])
     name_rect = name_surf.get_rect(center=(x + width // 2, y + height * 0.4))
-    # 武将头像 (公有领域古画); 有头像时名称下移避免遮挡
-    portrait = get_hero_image(name, (44, 44))
-    if portrait is not None:
-        surface.blit(portrait, portrait.get_rect(center=(x + width // 2, y + 26)))
+    # 商品图: 武将头像 (公有领域古画) > 宠物蛋; 有图时名称下移避免遮挡
+    img = get_hero_image(name, (44, 44))
+    if img is None:
+        egg_key = {"宠物蛋": "pet_eggs", "稀有宠物蛋": "rare_pet_eggs",
+                   "史诗宠物蛋": "epic_pet_eggs", "传说宠物蛋": "legendary_pet_eggs"}.get(name)
+        if egg_key:
+            img = get_egg_image(egg_key, (44, 44))
+    if img is not None:
+        surface.blit(img, img.get_rect(center=(x + width // 2, y + 26)))
         name_rect = name_surf.get_rect(center=(x + width // 2, y + height * 0.5))
     surface.blit(name_surf, name_rect)
     
     # 信息
     info_surf = font_small.render(info, True, COLORS["text_gray"])
-    info_rect = info_surf.get_rect(center=(x + width // 2, y + height * 0.68 if portrait is not None else height * 0.6 + y))
+    info_rect = info_surf.get_rect(center=(x + width // 2, y + height * 0.68 if img is not None else height * 0.6 + y))
     surface.blit(info_surf, info_rect)
 
 def draw_resource_bar(surface, x, y, screen_width, font_small, scale=1.0):

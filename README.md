@@ -84,6 +84,12 @@ Linux ARM64 包可直接在 Ubuntu/Debian ARM64 板子上运行（如树莓派 4
 
 游戏内「游戏内AI」模块为本地问答；配合 `启动脚本/下载OLLAMA模型.bat` 拉取模型后可离线使用。
 
+## 美术素材
+
+- `ASSET/images/` 存放全部图片素材：`heroes/` 武将头像（49 位武将的现代水彩卡牌立绘：21 张 CC-BY-4.0 半身立绘 + 28 张 AI 生成，见 CREDITS.md）、`pets/` 宠物、`eggs/` 宠物蛋（OpenGameArt / Kenney，CC-BY 3.0 / CC0）。
+- 完整出处与署名见 [CREDITS.md](CREDITS.md)；立绘生成/处理脚本在 `ASSET/media/gen_pollinations.py` 与 `ASSET/media/apply_all_portraits.py`（原始生成图被 `.gitignore` 排除）。
+- 运行时通过 `game_data.load_image()` 按需加载并缓存；某张图缺失时自动回退到 emoji / 手绘占位，不影响运行。
+
 ## License
 
-MIT，见 [LICENSE](LICENSE)。
+MIT，见 [LICENSE](LICENSE)。第三方美术素材的许可见 [CREDITS.md](CREDITS.md)（含 CC-BY 署名要求）。
