@@ -14,11 +14,13 @@ from PIL import Image, ImageDraw
 
 sys.stdout.reconfigure(encoding="utf-8")
 
-BASE = r"C:\Users\DELL\Documents\默认项目\san_guo\ASSET\media\incoming"
+# 仓库已迁移: 以本脚本所在位置为根 (自动适配任意盘符/目录)
+_MEDIA = os.path.dirname(os.path.abspath(__file__))
+BASE = os.path.join(_MEDIA, "incoming")
 GEN_CCBY = os.path.join(BASE, "gen_ccby")
 GEN_AI = os.path.join(BASE, "gen1")
 GEN_V2 = os.path.join(BASE, "gen2")
-OUT_DIR = r"C:\Users\DELL\Documents\默认项目\san_guo\ASSET\images\heroes"
+OUT_DIR = os.path.join(os.path.dirname(_MEDIA), "images", "heroes")
 SIZE = 256
 RADIUS = 24
 BOTTOM_CUT = 0.10
